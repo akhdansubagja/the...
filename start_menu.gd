@@ -1,3 +1,4 @@
+class_name StartMenu
 extends Control
 
 signal start_pressed

@@ -1,9 +1,10 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://mob.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://art/monster/monster.png" id="2_tex"]
+[ext_resource type="FontFile" path="res://fonts/LiberationSans-Bold.ttf" id="3_font"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1"]
+resource_local_to_scene = true
 radius = 22.0
 
 [node name="Mob" type="CharacterBody2D" groups=["monster"]]
@@ -11,9 +12,8 @@ collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_script")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-scale = Vector2(0.42, 0.42)
-texture = ExtResource("2_tex")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.32, 0.32)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CircleShape2D_1")
@@ -32,3 +32,20 @@ offset_top = 1.0
 offset_right = 41.0
 offset_bottom = 5.0
 color = Color(0.92, 0.28, 0.28, 1)
+
+[node name="BossLabel" type="Label" parent="."]
+visible = false
+z_index = 4
+offset_left = -34.0
+offset_top = -92.0
+offset_right = 34.0
+offset_bottom = -74.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_colors/font_outline_color = Color(0.15, 0.03, 0.03, 0.98)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("3_font")
+theme_override_font_sizes/font_size = 12
+text = "BOSS"
+horizontal_alignment = 1
+vertical_alignment = 1

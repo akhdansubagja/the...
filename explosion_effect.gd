@@ -1,3 +1,4 @@
+class_name ExplosionEffect
 extends Node2D
 
 var max_radius: float = 75.0

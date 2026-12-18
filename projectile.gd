@@ -1,8 +1,10 @@
+class_name Projectile
 extends Area2D
 
 enum Style { BULLET, SPEAR, SPIKE, ROCK, CANNONBALL, MORTAR }
 
-const ExplosionEffectScript := preload("res://explosion_effect.gd")
+const AudioManagerScript := preload("res://audio_manager.gd")
+const MortarMarkerClass := preload("res://mortar_marker.gd")
 
 var style: Style = Style.BULLET
 var damage: int = 10
@@ -17,6 +19,7 @@ var start_pos: Vector2 = Vector2.ZERO
 var target_pos: Vector2 = Vector2.ZERO
 var _mortar_duration: float = 0.7
 var _mortar_elapsed: float = 0.0
+var _mortar_marker: MortarMarkerClass = null
 
 var _traveled: float = 0.0
 var _hit: bool = false
@@ -27,7 +30,8 @@ func setup(
 	p_speed: float,
 	p_style: Style,
 	p_splash_radius: float = 0.0,
-	p_target_pos: Vector2 = Vector2.ZERO
+	p_target_pos: Vector2 = Vector2.ZERO,
+	p_max_distance: float = 650.0
 ) -> void:
 	direction = p_direction.normalized()
 	damage = p_damage
@@ -36,6 +40,7 @@ func setup(
 	splash_radius = p_splash_radius
 	is_mortar = (style == Style.MORTAR)
 	target_pos = p_target_pos
+	max_distance = maxf(64.0, p_max_distance)
 	rotation = direction.angle()
 
 func _ready() -> void:
@@ -44,6 +49,13 @@ func _ready() -> void:
 		set_deferred("monitoring", false)
 		var dist := maxf(32.0, start_pos.distance_to(target_pos))
 		_mortar_duration = clampf(dist / maxf(120.0, speed), 0.35, 1.35)
+		var parent_node := get_parent()
+		if is_instance_valid(parent_node):
+			var marker := MortarMarkerClass.new()
+			parent_node.add_child(marker)
+			marker.global_position = target_pos
+			marker.setup(splash_radius, _mortar_duration)
+			_mortar_marker = marker
 	else:
 		body_entered.connect(_on_body_entered)
 	queue_redraw()
@@ -91,14 +103,17 @@ func _detonate() -> void:
 		return
 	_hit = true
 	set_deferred("monitoring", false)
+	AudioManagerScript.play_sfx("cannon", 0.12, -3.5)
+	if is_instance_valid(_mortar_marker) and not _mortar_marker.is_queued_for_deletion():
+		_mortar_marker.queue_free()
+	_mortar_marker = null
 
 	var parent_node := get_parent()
 	if is_instance_valid(parent_node):
-		var fx := Node2D.new()
-		fx.set_script(ExplosionEffectScript)
+		var fx := ExplosionEffect.new()
 		fx.global_position = global_position
 		var fx_color := Color(0.75, 0.65, 0.5, 0.9) if style == Style.ROCK else Color(1.0, 0.5, 0.15, 0.95)
-		fx.call("setup", splash_radius, fx_color)
+		fx.setup(splash_radius, fx_color)
 		parent_node.add_child(fx)
 
 	var mobs := get_tree().get_nodes_in_group("monster")
@@ -108,6 +123,11 @@ func _detonate() -> void:
 				m.take_damage(damage)
 
 	queue_free()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_mortar_marker) and not _mortar_marker.is_queued_for_deletion():
+		_mortar_marker.queue_free()
+	_mortar_marker = null
 
 func _draw() -> void:
 	match style:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1_main_gd"]
 [ext_resource type="Texture2D" path="res://art/map/map_polos.png" id="2_map"]
@@ -14,8 +14,10 @@
 [ext_resource type="Texture2D" path="res://art/ui/tab_blok.png" id="12_tab_blok"]
 [ext_resource type="Texture2D" path="res://art/ui/tab_senjata.png" id="13_tab_senjata"]
 [ext_resource type="PackedScene" path="res://start_menu.tscn" id="14_start_menu"]
+[ext_resource type="Texture2D" path="res://art/ui/tab_relik.png" id="15_tab_relik"]
+[ext_resource type="Script" path="res://audio_manager.gd" id="16_audio_mgr"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_auto_btn"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_speed_btn"]
 bg_color = Color(0.15, 0.18, 0.16, 0.9)
 border_width_left = 2
 border_width_top = 2
@@ -26,6 +28,48 @@ corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cancel_build_btn"]
+bg_color = Color(0.68, 0.18, 0.18, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.45, 0.45, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cancel_build_hover"]
+bg_color = Color(0.82, 0.24, 0.24, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.7, 0.7, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wave_banner"]
+bg_color = Color(0.08, 0.1, 0.12, 0.88)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.78, 0.24, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 10
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_coin_icon"]
 atlas = ExtResource("10_koin_hud")
@@ -66,6 +110,104 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_panel"]
+bg_color = Color(0.11, 0.14, 0.13, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.88, 0.72, 0.28, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_btn_disabled"]
+bg_color = Color(0.16, 0.18, 0.18, 0.78)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.38, 0.38, 0.7)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_repair_btn"]
+bg_color = Color(0.14, 0.45, 0.56, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.38, 0.84, 0.92, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_repair_hover"]
+bg_color = Color(0.19, 0.56, 0.68, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.62, 0.94, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_upgrade_btn"]
+bg_color = Color(0.42, 0.46, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.82, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_upgrade_hover"]
+bg_color = Color(0.54, 0.58, 0.18, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.92, 0.52, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sell_btn"]
+bg_color = Color(0.58, 0.21, 0.15, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.95, 0.48, 0.34, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sell_hover"]
+bg_color = Color(0.72, 0.27, 0.19, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.68, 0.52, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gameover_panel"]
 bg_color = Color(0.12, 0.08, 0.09, 0.95)
 border_width_left = 4
@@ -93,6 +235,9 @@ corner_radius_bottom_left = 10
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main_gd")
 
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("16_audio_mgr")
+
 [node name="Map" type="Sprite2D" parent="."]
 z_index = -10
 position = Vector2(640, 360)
@@ -109,6 +254,9 @@ z_index = 2
 
 [node name="ProjectilesContainer" type="Node2D" parent="."]
 z_index = 4
+
+[node name="FloatingTextsContainer" type="Node2D" parent="." groups=["floating_text_layer"]]
+z_index = 9
 
 [node name="BalaiKota" type="Sprite2D" parent="."]
 position = Vector2(210, 340)
@@ -134,7 +282,7 @@ position = Vector2(560, 360)
 wait_time = 2.2
 
 [node name="WaveRestTimer" type="Timer" parent="."]
-wait_time = 2.5
+wait_time = 10.0
 one_shot = true
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -189,6 +337,23 @@ theme_override_font_sizes/font_size = 20
 text = "Gelombang 1"
 horizontal_alignment = 1
 
+[node name="WavePreviewLabel" type="Label" parent="HUD/GameplayHud"]
+visible = false
+layout_mode = 0
+offset_left = 240.0
+offset_top = 84.0
+offset_right = 1040.0
+offset_bottom = 110.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.95, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 15
+text = "Berikutnya: 6 Monster"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="BuildHintLabel" type="Label" parent="HUD/GameplayHud"]
 visible = false
 layout_mode = 0
@@ -204,24 +369,43 @@ theme_override_font_sizes/font_size = 16
 text = "Mode Pasang"
 horizontal_alignment = 1
 
+[node name="CancelBuildButton" type="Button" parent="HUD/GameplayHud"]
+visible = false
+layout_mode = 0
+offset_left = 540.0
+offset_top = 118.0
+offset_right = 740.0
+offset_bottom = 150.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_cancel_build_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_cancel_build_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_cancel_build_hover")
+text = "Batalkan Pasang"
+
 [node name="WaveControlBox" type="VBoxContainer" parent="HUD/GameplayHud"]
 layout_mode = 0
 offset_left = 1090.0
 offset_top = 14.0
 offset_right = 1260.0
-offset_bottom = 116.0
+offset_bottom = 152.0
 theme_override_constants/separation = 6
 
 [node name="WaveToggleButton" type="TextureButton" parent="HUD/GameplayHud/WaveControlBox"]
+visible = false
 custom_minimum_size = Vector2(170, 64)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
+tooltip_text = "Mulai Sekarang"
 texture_normal = ExtResource("9_mulai")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="AutoWaveButton" type="Button" parent="HUD/GameplayHud/WaveControlBox"]
+[node name="SpeedButton" type="Button" parent="HUD/GameplayHud/WaveControlBox"]
 custom_minimum_size = Vector2(170, 32)
 layout_mode = 2
 focus_mode = 0
@@ -229,10 +413,32 @@ mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_fonts/font = ExtResource("7_font")
 theme_override_font_sizes/font_size = 14
-theme_override_styles/normal = SubResource("StyleBoxFlat_auto_btn")
-theme_override_styles/hover = SubResource("StyleBoxFlat_auto_btn")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_auto_btn")
-text = "Otomatis: MATI"
+theme_override_styles/normal = SubResource("StyleBoxFlat_speed_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_speed_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_speed_btn")
+text = "Kecepatan: 1x"
+
+[node name="MuteButton" type="Button" parent="HUD/GameplayHud/WaveControlBox"]
+custom_minimum_size = Vector2(170, 30)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_speed_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_speed_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_speed_btn")
+text = "Suara: ON"
+
+[node name="RelicHudBar" type="HBoxContainer" parent="HUD/GameplayHud"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 584.0
+offset_right = 430.0
+offset_bottom = 626.0
+mouse_filter = 2
+theme_override_constants/separation = 6
 
 [node name="CoinHud" type="HBoxContainer" parent="HUD/GameplayHud"]
 layout_mode = 0
@@ -301,6 +507,28 @@ theme_override_constants/outline_size = 6
 theme_override_fonts/font = ExtResource("7_font")
 theme_override_font_sizes/font_size = 20
 text = "50 / 50 HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WaveBanner" type="PanelContainer" parent="HUD/GameplayHud"]
+visible = false
+layout_mode = 0
+offset_left = 360.0
+offset_top = 195.0
+offset_right = 920.0
+offset_bottom = 265.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_wave_banner")
+
+[node name="WaveBannerLabel" type="Label" parent="HUD/GameplayHud/WaveBanner"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.06, 0.06, 0.08, 0.98)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 28
+text = "GELOMBANG 1"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -381,6 +609,15 @@ texture_normal = ExtResource("13_tab_senjata")
 ignore_texture_size = true
 stretch_mode = 5
 
+[node name="TabRelik" type="TextureButton" parent="HUD/GameplayHud/ShopPanel/Margin/VBox/Tabs"]
+custom_minimum_size = Vector2(165, 64)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("15_tab_relik")
+ignore_texture_size = true
+stretch_mode = 5
+
 [node name="ItemGrid" type="GridContainer" parent="HUD/GameplayHud/ShopPanel/Margin/VBox"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -388,6 +625,111 @@ size_flags_vertical = 3
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 4
+
+[node name="ObstacleActionPanel" type="PanelContainer" parent="HUD/GameplayHud"]
+visible = false
+layout_mode = 0
+offset_left = 860.0
+offset_top = 566.0
+offset_right = 1260.0
+offset_bottom = 706.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_action_panel")
+
+[node name="Margin" type="MarginContainer" parent="HUD/GameplayHud/ObstacleActionPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="HUD/GameplayHud/ObstacleActionPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 16
+text = "Menara Senjata (Lv 1)"
+text_overrun_behavior = 3
+
+[node name="CloseActionButton" type="Button" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(28, 26)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_close_btn")
+text = "X"
+
+[node name="StatsLabel" type="Label" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.86, 0.92, 0.88, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 13
+text = "HP: 100/100 | DMG: 7 | Jangkauan: 240"
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RepairButton" type="Button" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.6, 0.64, 0.64, 0.9)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_repair_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_repair_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_repair_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_action_btn_disabled")
+text = "Perbaiki"
+
+[node name="UpgradeButton" type="Button" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.6, 0.64, 0.64, 0.9)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_upgrade_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_upgrade_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_upgrade_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_action_btn_disabled")
+text = "Upgrade"
+
+[node name="SellButton" type="Button" parent="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_sell_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_sell_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_sell_hover")
+text = "Jual 50%"
 
 [node name="GameOverOverlay" type="Control" parent="HUD/GameplayHud"]
 visible = false
@@ -469,10 +811,17 @@ text = "Main Lagi (Restart)"
 [connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
 [connection signal="timeout" from="WaveRestTimer" to="." method="_on_wave_rest_timer_timeout"]
 [connection signal="pressed" from="HUD/GameplayHud/TombolToko" to="." method="_on_tombol_toko_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/CancelBuildButton" to="." method="_on_cancel_build_button_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/WaveToggleButton" to="." method="_on_wave_toggle_button_pressed"]
-[connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/AutoWaveButton" to="." method="_on_auto_wave_button_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/SpeedButton" to="." method="_on_speed_button_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/MuteButton" to="." method="_on_mute_button_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/ShopPanel/Margin/VBox/Header/CloseShopButton" to="." method="_on_close_shop_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/ShopPanel/Margin/VBox/Tabs/TabBlok" to="." method="_on_tab_blok_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/ShopPanel/Margin/VBox/Tabs/TabSenjata" to="." method="_on_tab_senjata_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/ShopPanel/Margin/VBox/Tabs/TabRelik" to="." method="_on_tab_relik_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Header/CloseActionButton" to="." method="_on_close_action_panel_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons/RepairButton" to="." method="_on_repair_obstacle_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons/UpgradeButton" to="." method="_on_upgrade_obstacle_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Buttons/SellButton" to="." method="_on_sell_obstacle_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/GameOverOverlay/CenterBox/Panel/Margin/VBox/RestartButton" to="." method="_on_restart_button_pressed"]
 [connection signal="start_pressed" from="HUD/StartMenu" to="." method="_on_start_menu_start_pressed"]

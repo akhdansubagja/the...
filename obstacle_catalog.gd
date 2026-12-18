@@ -54,7 +54,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 6,
 		"fire_rate": 1.4,
 		"range": 30.0,
-		"description": "Jebakan lantai (DMG 6)",
+		"description": "Jebakan lantai + slow (DMG 6)",
 	},
 	{
 		"id": "perangkap_batu",
@@ -67,7 +67,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 9,
 		"fire_rate": 1.5,
 		"range": 30.0,
-		"description": "Jebakan duri batu (DMG 9)",
+		"description": "Jebakan batu + slow (DMG 9)",
 	},
 	{
 		"id": "perangkap_berkarat",
@@ -80,7 +80,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 12,
 		"fire_rate": 1.6,
 		"range": 30.0,
-		"description": "Jebakan besi tajam (DMG 12)",
+		"description": "Jebakan tajam + bleed (DMG 12)",
 	},
 	{
 		"id": "perangkap_logam",
@@ -93,7 +93,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 15,
 		"fire_rate": 1.8,
 		"range": 30.0,
-		"description": "Jebakan baja kuat (DMG 15)",
+		"description": "Jebakan baja + bleed (DMG 15)",
 	},
 	{
 		"id": "jebakan_emas",
@@ -106,7 +106,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 22,
 		"fire_rate": 2.0,
 		"range": 30.0,
-		"description": "Jebakan elite mematikan (DMG 22)",
+		"description": "Jebakan slow + bleed (DMG 22)",
 	},
 	# --- Kategori: Senjata (Turret & Senjata Otomatis) ---
 	{
@@ -205,7 +205,7 @@ const ENTRIES: Array[Dictionary] = [
 		"damage": 15,
 		"fire_rate": 1.25,
 		"range": 225.0,
-		"description": "Sengatan listrik langsung (DMG 15)",
+		"description": "Petir rantai 3 target + slow (DMG 15)",
 	},
 	{
 		"id": "mortar_logam",
@@ -220,7 +220,7 @@ const ENTRIES: Array[Dictionary] = [
 		"range": 340.0,
 		"splash_radius": 105.0,
 		"projectile_speed": 310.0,
-		"description": "Mortar ledakan besar (DMG 32)",
+		"description": "Mortar prediksi gerak area (DMG 32)",
 	},
 ]
 
