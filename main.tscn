@@ -1,8 +1,8 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1_main_gd"]
 [ext_resource type="Texture2D" path="res://art/map/map_polos.png" id="2_map"]
-[ext_resource type="Texture2D" path="res://art/tower/menara_kota.png" id="3_base"]
+[ext_resource type="PackedScene" path="res://base.tscn" id="3_base"]
 [ext_resource type="Texture2D" path="res://art/lingkungan/goa_spawn.png" id="4_cave"]
 [ext_resource type="PackedScene" path="res://player.tscn" id="5_player"]
 [ext_resource type="Script" path="res://build_preview.gd" id="6_preview_gd"]
@@ -232,6 +232,66 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_markas_btn"]
+bg_color = Color(0.18, 0.24, 0.34, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.92, 0.78, 0.32, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_markas_hover"]
+bg_color = Color(0.25, 0.34, 0.46, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.9, 0.52, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_upgrade_card"]
+bg_color = Color(0.14, 0.17, 0.2, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.62, 0.72, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_upg_btn"]
+bg_color = Color(0.18, 0.44, 0.66, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.5, 0.86, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_upg_hover"]
+bg_color = Color(0.24, 0.56, 0.8, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.75, 0.95, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main_gd")
 
@@ -258,10 +318,9 @@ z_index = 4
 [node name="FloatingTextsContainer" type="Node2D" parent="." groups=["floating_text_layer"]]
 z_index = 9
 
-[node name="BalaiKota" type="Sprite2D" parent="."]
+[node name="BalaiKota" parent="." instance=ExtResource("3_base")]
+z_index = 1
 position = Vector2(210, 340)
-scale = Vector2(0.32, 0.32)
-texture = ExtResource("3_base")
 
 [node name="GoaSpawn" type="Sprite2D" parent="."]
 position = Vector2(1110, 340)
@@ -307,6 +366,23 @@ mouse_default_cursor_shape = 2
 texture_normal = ExtResource("8_toko")
 ignore_texture_size = true
 stretch_mode = 5
+
+[node name="MarkasButton" type="Button" parent="HUD/GameplayHud"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 90.0
+offset_right = 182.0
+offset_bottom = 144.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.65, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_markas_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_markas_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_markas_hover")
+text = "Upgrade Markas [E]
+Lv.1 ($80)"
 
 [node name="StatusLabel" type="Label" parent="HUD/GameplayHud"]
 layout_mode = 0
@@ -626,6 +702,198 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 4
 
+[node name="BaseUpgradePanel" type="PanelContainer" parent="HUD/GameplayHud"]
+visible = false
+layout_mode = 0
+offset_left = 220.0
+offset_top = 116.0
+offset_right = 1060.0
+offset_bottom = 592.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_shop_panel")
+
+[node name="Margin" type="MarginContainer" parent="HUD/GameplayHud/BaseUpgradePanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBox" type="VBoxContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 22
+text = "EVOLUSI MARKAS & KESATRIA [E]"
+
+[node name="CoinLabel" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 18
+text = "Koin: $136"
+
+[node name="Spacer" type="Control" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header"]
+custom_minimum_size = Vector2(36, 32)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_close_btn")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_close_btn")
+text = "X"
+
+[node name="Columns" type="HBoxContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="BaseCard" type="PanelContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_upgrade_card")
+
+[node name="Margin" type="MarginContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionTitle" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 18
+text = "MARKAS (BASE)"
+horizontal_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 15
+text = "Lv. 1 / 10 — Perkemahan Kayu"
+horizontal_alignment = 1
+
+[node name="Preview" type="TextureRect" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatsLabel" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.86, 0.92, 0.88, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 14
+text = "Max HP: 50 -> 90"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="UpgradeButton" type="Button" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.62, 0.65, 0.65, 0.95)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_upgrade_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_upgrade_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_upgrade_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_action_btn_disabled")
+text = "Upgrade Base ($80)"
+
+[node name="PlayerCard" type="PanelContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_upgrade_card")
+
+[node name="Margin" type="MarginContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SectionTitle" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.92, 1, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 18
+text = "KESATRIA (PLAYER)"
+horizontal_alignment = 1
+
+[node name="LevelLabel" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 15
+text = "Lv. 1 / 10 — Peasant"
+horizontal_alignment = 1
+
+[node name="Preview" type="TextureRect" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatsLabel" type="Label" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.86, 0.92, 0.88, 1)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 14
+text = "Kecepatan: 280 -> 296"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="UpgradeButton" type="Button" parent="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_disabled_color = Color(0.62, 0.65, 0.65, 0.95)
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_player_upg_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_player_upg_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_player_upg_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_action_btn_disabled")
+text = "Upgrade Kesatria ($60)"
+
 [node name="ObstacleActionPanel" type="PanelContainer" parent="HUD/GameplayHud"]
 visible = false
 layout_mode = 0
@@ -811,6 +1079,10 @@ text = "Main Lagi (Restart)"
 [connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
 [connection signal="timeout" from="WaveRestTimer" to="." method="_on_wave_rest_timer_timeout"]
 [connection signal="pressed" from="HUD/GameplayHud/TombolToko" to="." method="_on_tombol_toko_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/MarkasButton" to="." method="_on_markas_button_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header/CloseButton" to="." method="_on_close_base_upgrade_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox/UpgradeButton" to="." method="_on_upgrade_base_pressed"]
+[connection signal="pressed" from="HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox/UpgradeButton" to="." method="_on_upgrade_player_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/CancelBuildButton" to="." method="_on_cancel_build_button_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/WaveToggleButton" to="." method="_on_wave_toggle_button_pressed"]
 [connection signal="pressed" from="HUD/GameplayHud/WaveControlBox/SpeedButton" to="." method="_on_speed_button_pressed"]

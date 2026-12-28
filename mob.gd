@@ -25,6 +25,7 @@ var is_dead: bool = false
 var mob_data: MobData = null
 var attacks_weapons: bool = false
 var is_boss: bool = false
+var is_elite: bool = false
 
 var _reached_entry_lane: bool = false
 var _blocking_target: Node2D = null
@@ -54,16 +55,18 @@ func setup(
 	p_damage: int,
 	p_reward: int,
 	p_lane_y: float,
-	p_mob_data: MobData = null
+	p_mob_data: MobData = null,
+	p_is_elite: bool = false
 ) -> void:
 	target_position = p_base_pos
 	lane_y = p_lane_y
 	mob_data = p_mob_data
+	is_elite = p_is_elite and (p_mob_data == null or not p_mob_data.is_boss)
 	if p_mob_data != null:
-		max_hp = maxi(1, roundi(float(p_max_hp) * p_mob_data.hp_mult))
-		speed = p_speed * p_mob_data.speed_mult
-		damage = maxi(1, roundi(float(p_damage) * p_mob_data.damage_mult))
-		coin_reward = maxi(1, roundi(float(p_reward) * p_mob_data.reward_mult))
+		max_hp = maxi(1, p_max_hp)
+		speed = p_speed
+		damage = maxi(1, p_damage)
+		coin_reward = maxi(1, p_reward)
 		attacks_weapons = p_mob_data.attacks_weapons
 		is_boss = p_mob_data.is_boss
 		_variant_tint = p_mob_data.tint
@@ -75,6 +78,13 @@ func setup(
 		attacks_weapons = false
 		is_boss = false
 		_variant_tint = Color.WHITE
+
+	if is_elite:
+		max_hp = maxi(1, max_hp * 3)
+		damage = maxi(1, roundi(float(damage) * 1.4))
+		coin_reward = maxi(1, coin_reward * 4)
+		_variant_tint = _variant_tint * Color(1.32, 0.86, 0.52)
+
 	hp = max_hp
 	if is_node_ready():
 		_apply_variant_visuals()
@@ -85,17 +95,47 @@ func _ready() -> void:
 	_apply_variant_visuals()
 	_update_hp_bar()
 
-static func _get_variant_sprite_frames(variant_id: String) -> SpriteFrames:
-	var key := variant_id if variant_id in ["normal", "sprinter", "tank", "sapper", "boss"] else "normal"
-	if _sprite_frames_cache.has(key):
-		return _sprite_frames_cache[key] as SpriteFrames
+static func _get_variant_sprite_frames(mob_id: String, sprite_fallback: String = "normal") -> SpriteFrames:
+	var cache_key := "%s|%s" % [mob_id, sprite_fallback]
+	if _sprite_frames_cache.has(cache_key):
+		return _sprite_frames_cache[cache_key] as SpriteFrames
+
+	var chosen_key := sprite_fallback if sprite_fallback in ["normal", "sprinter", "tank", "sapper", "boss"] else "normal"
+	var direct_walk := "res://art/monster/mob_%s_walk.png" % mob_id
+	var direct_single := "res://art/monster/%s.png" % mob_id
+	if ResourceLoader.exists(direct_walk):
+		chosen_key = mob_id
+
 	var sf := SpriteFrames.new()
 	if sf.has_animation(&"default"):
 		sf.remove_animation(&"default")
-	_add_strip_anim(sf, &"walk", "res://art/monster/mob_%s_walk.png" % key, 8.5, true)
-	_add_strip_anim(sf, &"attack", "res://art/monster/mob_%s_attack.png" % key, 12.0, false)
-	_sprite_frames_cache[key] = sf
+
+	var walk_path := "res://art/monster/mob_%s_walk.png" % chosen_key
+	var attack_path := "res://art/monster/mob_%s_attack.png" % chosen_key
+	if ResourceLoader.exists(walk_path):
+		_add_strip_anim(sf, &"walk", walk_path, 8.5, true)
+		if ResourceLoader.exists(attack_path):
+			_add_strip_anim(sf, &"attack", attack_path, 12.0, false)
+		else:
+			_add_strip_anim(sf, &"attack", walk_path, 12.0, false)
+	elif ResourceLoader.exists(direct_single):
+		_add_single_frame_anim(sf, &"walk", direct_single)
+		_add_single_frame_anim(sf, &"attack", direct_single)
+	else:
+		_add_single_frame_anim(sf, &"walk", "res://art/monster/monster.png")
+		_add_single_frame_anim(sf, &"attack", "res://art/monster/monster.png")
+
+	_sprite_frames_cache[cache_key] = sf
 	return sf
+
+static func _add_single_frame_anim(sf: SpriteFrames, anim_name: StringName, path: String) -> void:
+	sf.add_animation(anim_name)
+	sf.set_animation_speed(anim_name, 1.0)
+	sf.set_animation_loop(anim_name, false)
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			sf.add_frame(anim_name, tex)
 
 static func _add_strip_anim(sf: SpriteFrames, anim_name: StringName, path: String, fps: float, should_loop: bool) -> void:
 	sf.add_animation(anim_name)
@@ -114,38 +154,47 @@ static func _add_strip_anim(sf: SpriteFrames, anim_name: StringName, path: Strin
 
 func _apply_variant_visuals() -> void:
 	var scale_mult: float = mob_data.visual_scale if mob_data != null else 1.0
-	var variant_id: String = mob_data.id if mob_data != null else "normal"
-	if variant_id == "sprinter":
+	if is_elite:
+		scale_mult *= 1.4
+	var variant_id: String = mob_data.id if mob_data != null else "goblin"
+	var sprite_id: String = mob_data.sprite_id if mob_data != null else "normal"
+	if sprite_id == "sprinter":
 		_base_anim_speed = 1.25
-	elif variant_id in ["tank", "boss"]:
+	elif sprite_id in ["tank", "boss"]:
 		_base_anim_speed = 0.85
 	else:
 		_base_anim_speed = 1.0
 
 	if is_instance_valid(sprite):
 		sprite.scale = _base_sprite_scale * scale_mult
-		sprite.sprite_frames = _get_variant_sprite_frames(variant_id)
+		sprite.sprite_frames = _get_variant_sprite_frames(variant_id, sprite_id)
 		sprite.speed_scale = _base_anim_speed * _slow_factor
 		sprite.play(&"walk")
 
 	if is_instance_valid(collision_shape) and collision_shape.shape is CircleShape2D:
 		var circle := (collision_shape.shape as CircleShape2D).duplicate() as CircleShape2D
-		circle.radius = clampf(BASE_COLLISION_RADIUS * clampf(scale_mult, 0.85, 1.27), 18.0, 28.0)
+		circle.radius = clampf(BASE_COLLISION_RADIUS * clampf(scale_mult, 0.82, 1.35), 18.0, 30.0)
 		collision_shape.shape = circle
 
 	var bar_bottom: float = -36.0 if is_equal_approx(scale_mult, 1.0) else (-37.5 * scale_mult - 4.0)
-	if is_boss:
-		bar_bottom = minf(bar_bottom, -66.0)
-		_hp_bar_fill_width = 62.0
-		hp_bar_bg.offset_left = -32.0
-		hp_bar_bg.offset_right = 32.0
+	if is_boss or is_elite:
+		bar_bottom = minf(bar_bottom, -60.0)
+		_hp_bar_fill_width = 62.0 if is_boss else 54.0
+		var half_w: float = 32.0 if is_boss else 28.0
+		hp_bar_bg.offset_left = -half_w
+		hp_bar_bg.offset_right = half_w
 		hp_bar_bg.offset_top = bar_bottom - 8.0
 		hp_bar_bg.offset_bottom = bar_bottom
 		hp_bar_fill.offset_left = 1.0
 		hp_bar_fill.offset_top = 1.0
-		hp_bar_fill.offset_right = 63.0
+		hp_bar_fill.offset_right = _hp_bar_fill_width + 1.0
 		hp_bar_fill.offset_bottom = 7.0
 		_ensure_boss_label()
+		boss_label.text = "BOSS" if is_boss else "ELITE"
+		boss_label.add_theme_color_override(
+			"font_color",
+			Color(1.0, 0.85, 0.25) if is_boss else Color(1.0, 0.56, 0.22)
+		)
 		boss_label.position = Vector2(-34.0, hp_bar_bg.offset_top - 18.0)
 		boss_label.size = Vector2(68.0, 18.0)
 		boss_label.visible = true
@@ -189,7 +238,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# Jika sedang terhalang blok/blokade atau menarget turret, berhenti dan serang hingga hancur
-	var attack_reach: float = 78.0 if is_boss else 70.0
+	var attack_reach: float = 78.0 if (is_boss or is_elite) else 70.0
 	if is_instance_valid(_blocking_target) and _is_valid_attack_target(_blocking_target):
 		if global_position.distance_to(_blocking_target.global_position) <= attack_reach:
 			_attack_blocking_obstacle(delta)
@@ -223,7 +272,7 @@ func _physics_process(delta: float) -> void:
 				_attack_timer = 0.15
 				return
 
-	# Sapper & Boss dapat menyerang senjata/obstacle terdekat
+	# Monster tipe agresif / Boss dapat menyerang senjata/obstacle terdekat
 	if attacks_weapons and _blocking_target == null:
 		var nearby_obs := _find_nearby_weapon_obstacle()
 		if nearby_obs != null:
@@ -424,7 +473,7 @@ func take_damage(amount: int, is_bleed: bool = false) -> void:
 func _update_hp_bar() -> void:
 	if not is_instance_valid(hp_bar_bg) or not is_instance_valid(hp_bar_fill):
 		return
-	if not is_boss and (max_hp <= 0 or hp >= max_hp):
+	if not is_boss and not is_elite and (max_hp <= 0 or hp >= max_hp):
 		hp_bar_bg.visible = false
 		return
 	hp_bar_bg.visible = true

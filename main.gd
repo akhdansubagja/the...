@@ -1,9 +1,9 @@
 extends Node2D
 
 const TEX_MULAI: Texture2D = preload("res://art/ui/tombol_mulai.png")
+const TEX_HENTIKAN: Texture2D = preload("res://art/ui/tombol_hentikan.png")
 const FONT_BOLD: FontFile = preload("res://fonts/LiberationSans-Bold.ttf")
 const WAVE_PREP_DURATION: float = 10.0
-const BASE_MAX_HP: int = 50
 const RELIC_TAG_MAP: Dictionary = {
 	"sepatu_angin": "ANG",
 	"batu_asah": "ASH",
@@ -27,7 +27,10 @@ enum ShopTab { BERTAHAN, SENJATA, RELIK }
 @export var coin_scene: PackedScene = preload("res://coin.tscn")
 @export var obstacle_scene: PackedScene = preload("res://obstacle.tscn")
 @export var trap_scene: PackedScene = preload("res://trap.tscn")
+@export var auto_sync_player_with_base: bool = false
 
+var base_level: int = 1
+var player_level: int = 1
 var base_hp: int = 50
 var max_base_hp: int = 50
 var coins: int = 136
@@ -37,6 +40,7 @@ var kills: int = 0
 var game_started: bool = false
 var game_over: bool = false
 var wave_active: bool = false
+var wave_paused: bool = false
 var game_speed_multiplier: float = 1.0
 
 var mobs_to_spawn: int = 0
@@ -56,9 +60,9 @@ var _last_action_panel_key: String = ""
 var _shop_cards: Array[Dictionary] = []
 var _banner_tween: Tween = null
 
-@onready var balai_kota: Sprite2D = $BalaiKota
+@onready var balai_kota: CityBase = $BalaiKota
 @onready var goa_spawn: Sprite2D = $GoaSpawn
-@onready var player: CharacterBody2D = $Player
+@onready var player: Player = $Player
 @onready var build_preview: BuildPreview = $BuildPreview
 @onready var obstacles_container: Node2D = $ObstaclesContainer
 @onready var coins_container: Node2D = $CoinsContainer
@@ -69,6 +73,7 @@ var _banner_tween: Tween = null
 
 @onready var start_menu: StartMenu = $HUD/StartMenu
 @onready var gameplay_hud: Control = $HUD/GameplayHud
+@onready var markas_button: Button = $HUD/GameplayHud/MarkasButton
 @onready var status_label: Label = $HUD/GameplayHud/StatusLabel
 @onready var wave_label: Label = $HUD/GameplayHud/WaveLabel
 @onready var wave_preview_label: Label = $HUD/GameplayHud/WavePreviewLabel
@@ -91,6 +96,17 @@ var _banner_tween: Tween = null
 @onready var tab_relik_button: TextureButton = $HUD/GameplayHud/ShopPanel/Margin/VBox/Tabs/TabRelik
 @onready var item_grid: GridContainer = $HUD/GameplayHud/ShopPanel/Margin/VBox/ItemGrid
 
+@onready var base_upgrade_panel: PanelContainer = $HUD/GameplayHud/BaseUpgradePanel
+@onready var base_upgrade_coin_label: Label = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Header/CoinLabel
+@onready var base_card_level_label: Label = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox/LevelLabel
+@onready var base_card_preview: TextureRect = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox/Preview
+@onready var base_card_stats_label: Label = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox/StatsLabel
+@onready var base_card_upgrade_button: Button = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/BaseCard/Margin/VBox/UpgradeButton
+@onready var player_card_level_label: Label = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox/LevelLabel
+@onready var player_card_preview: TextureRect = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox/Preview
+@onready var player_card_stats_label: Label = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox/StatsLabel
+@onready var player_card_upgrade_button: Button = $HUD/GameplayHud/BaseUpgradePanel/Margin/VBox/Columns/PlayerCard/Margin/VBox/UpgradeButton
+
 @onready var obstacle_action_panel: PanelContainer = $HUD/GameplayHud/ObstacleActionPanel
 @onready var action_title_label: Label = $HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/Header/TitleLabel
 @onready var action_stats_label: Label = $HUD/GameplayHud/ObstacleActionPanel/Margin/VBox/StatsLabel
@@ -106,9 +122,14 @@ func _ready() -> void:
 	game_speed_multiplier = 1.0
 	Engine.time_scale = 1.0
 	player.can_control = false
+	balai_kota.set_projectiles_container(projectiles_container)
+	balai_kota.set_combat_enabled(false)
+	balai_kota.set_base_level(base_level, false)
+	player.set_player_level(player_level, false)
 	gameplay_hud.visible = false
 	start_menu.visible = true
 	shop_panel.visible = false
+	base_upgrade_panel.visible = false
 	obstacle_action_panel.visible = false
 	game_over_overlay.visible = false
 	build_hint_label.visible = false
@@ -119,6 +140,7 @@ func _ready() -> void:
 	wave_toggle_button.texture_normal = TEX_MULAI
 
 	_apply_all_relic_bonuses()
+	base_hp = max_base_hp
 	_refresh_relic_hud_bar()
 	_update_hud()
 	_update_speed_button()
@@ -158,11 +180,22 @@ func _unhandled_input(event: InputEvent) -> void:
 					player.is_building = false
 					get_viewport().set_input_as_handled()
 					return
+				elif base_upgrade_panel.visible:
+					_on_close_base_upgrade_pressed()
+					get_viewport().set_input_as_handled()
+					return
 				elif selected_obstacle_cell != Vector2i(-1, -1):
 					_clear_selected_obstacle()
 					get_viewport().set_input_as_handled()
 					return
+			elif key_ev.keycode == KEY_E:
+				if base_upgrade_panel.visible or balai_kota.is_player_nearby():
+					_on_markas_button_pressed()
+					get_viewport().set_input_as_handled()
+					return
 			elif key_ev.keycode == KEY_B:
+				if base_upgrade_panel.visible:
+					base_upgrade_panel.visible = false
 				if build_mode:
 					_cancel_build_mode()
 					_clear_selected_obstacle()
@@ -190,7 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif mouse_ev.button_index == MOUSE_BUTTON_RIGHT:
 					_cancel_build_mode()
 					get_viewport().set_input_as_handled()
-			elif not shop_panel.visible and mouse_ev.button_index == MOUSE_BUTTON_RIGHT:
+			elif not shop_panel.visible and not base_upgrade_panel.visible and mouse_ev.button_index == MOUSE_BUTTON_RIGHT:
 				var cell: Vector2i = build_preview.world_to_cell(get_global_mouse_position())
 				if _get_valid_obstacle_at(cell) != null:
 					_select_obstacle_at(cell)
@@ -208,6 +241,7 @@ func _on_start_menu_start_pressed() -> void:
 	start_menu.visible = false
 	gameplay_hud.visible = true
 	player.can_control = true
+	balai_kota.set_combat_enabled(true)
 	_enter_wave_prep(1)
 
 func _enter_wave_prep(next_wave: int) -> void:
@@ -215,12 +249,15 @@ func _enter_wave_prep(next_wave: int) -> void:
 		return
 	wave = next_wave
 	wave_active = false
+	wave_paused = false
 	mob_timer.stop()
 	wave_rest_timer.wait_time = WAVE_PREP_DURATION
 	wave_rest_timer.start()
 	_last_prep_seconds = -1
+	wave_toggle_button.texture_normal = TEX_MULAI
+	wave_toggle_button.tooltip_text = "Mulai Gelombang Sekarang"
 	wave_toggle_button.visible = game_started and not game_over
-	wave_preview_label.text = "Berikutnya: %s" % MobCatalog.get_wave_preview_text(next_wave)
+	wave_preview_label.text = "Berikutnya: %s" % MobCatalog.get_wave_preview_text(next_wave, base_level)
 	wave_preview_label.visible = game_started and not game_over and not build_mode
 	_update_hud()
 	_update_prep_status_label()
@@ -238,15 +275,18 @@ func _start_wave(wave_number: int) -> void:
 		return
 	wave = wave_number
 	wave_active = true
+	wave_paused = false
 	_last_prep_seconds = -1
 	wave_rest_timer.stop()
 	wave_preview_label.visible = false
-	_wave_spawn_queue = MobCatalog.build_wave_queue(wave)
+	_wave_spawn_queue = MobCatalog.build_wave_queue(wave, base_level)
 	mobs_to_spawn = _wave_spawn_queue.size()
-	mob_timer.wait_time = maxf(0.85, 2.2 - float(wave - 1) * 0.12)
+	mob_timer.wait_time = MobCatalog.get_dynamic_spawn_interval(base_level)
 	mob_timer.start()
 
-	wave_toggle_button.visible = false
+	wave_toggle_button.texture_normal = TEX_HENTIKAN
+	wave_toggle_button.tooltip_text = "Hentikan / Jeda Gelombang"
+	wave_toggle_button.visible = game_started and not game_over
 	if wave % 5 == 0:
 		status_label.text = "PERINGATAN BOSS! Raja Monster menyerbu pangkalan!"
 		AudioManager.play_sfx("boss", 0.02)
@@ -258,11 +298,27 @@ func _start_wave(wave_number: int) -> void:
 	_update_hud()
 
 func _on_wave_toggle_button_pressed() -> void:
-	if not game_started or game_over or wave_active:
+	if not game_started or game_over:
 		return
 	AudioManager.play_sfx("ui_click", 0.04)
-	wave_rest_timer.stop()
-	_start_wave(wave)
+	if not wave_active:
+		wave_rest_timer.stop()
+		_start_wave(wave)
+		return
+
+	if wave_paused:
+		wave_paused = false
+		wave_toggle_button.texture_normal = TEX_HENTIKAN
+		wave_toggle_button.tooltip_text = "Hentikan / Jeda Gelombang"
+		status_label.text = "Pertahankan pangkalan Anda!"
+		if mobs_to_spawn > 0:
+			mob_timer.start()
+	else:
+		wave_paused = true
+		mob_timer.stop()
+		wave_toggle_button.texture_normal = TEX_MULAI
+		wave_toggle_button.tooltip_text = "Lanjutkan Gelombang"
+		status_label.text = "Gelombang dijeda — Tekan Mulai untuk melanjutkan"
 
 func _on_speed_button_pressed() -> void:
 	if not game_started or game_over:
@@ -323,7 +379,7 @@ func _on_wave_rest_timer_timeout() -> void:
 # --- Monster Spawning & Combat Events ---
 
 func _on_mob_timer_timeout() -> void:
-	if not game_started or game_over or not wave_active:
+	if not game_started or game_over or not wave_active or wave_paused:
 		return
 	if mobs_to_spawn <= 0:
 		mob_timer.stop()
@@ -336,37 +392,56 @@ func _on_mob_timer_timeout() -> void:
 	if mob == null:
 		active_mobs = max(0, active_mobs - 1)
 		return
-	var spawn_pos: Vector2 = goa_spawn.global_position + Vector2(-18.0, randf_range(-28.0, 28.0))
-	mob.global_position = spawn_pos
 
-	var lane_y: float = randf_range(206.0, 526.0)
-	var mob_hp: int = 20 + (wave - 1) * 12
-	var mob_speed: float = minf(155.0, 92.0 + float(wave - 1) * 5.0)
-	var mob_damage: int = 5 + floori(float(wave - 1) * 0.5)
-	var mob_reward: int = 10 + (wave - 1) * 2
+	var spawn_x: float = goa_spawn.global_position.x + randf_range(-28.0, 20.0)
+	var spawn_y: float = clampf(goa_spawn.global_position.y + randf_range(-165.0, 165.0), 178.0, 542.0)
+	mob.global_position = Vector2(spawn_x, spawn_y)
 
-	var mob_id: String = "normal"
+	var lane_y: float = randf_range(196.0, 532.0)
+	var mob_id: String = MobCatalog.pick_random_mob_id(base_level)
 	if not _wave_spawn_queue.is_empty():
 		mob_id = str(_wave_spawn_queue.pop_front())
 	var mob_data: MobData = MobCatalog.get_by_id(mob_id)
 	if mob_data == null:
-		mob_data = MobCatalog.get_by_id("normal")
+		mob_data = MobCatalog.get_by_id("goblin")
 
-	mob.setup(balai_kota.global_position, mob_hp, mob_speed, mob_damage, mob_reward, lane_y, mob_data)
+	var mults: Dictionary = MobCatalog.get_base_level_multipliers(base_level)
+	var wave_hp_factor: float = 1.0 + float(wave - 1) * 0.08
+	var mob_hp: int = maxi(1, roundi(float(mob_data.base_hp) * float(mults["hp_multiplier"]) * wave_hp_factor))
+	var mob_speed: float = minf(225.0, mob_data.base_speed * float(mults["speed_multiplier"]))
+	var mob_damage: int = maxi(1, roundi(float(mob_data.base_damage) * float(mults["damage_multiplier"])))
+	var mob_reward: int = maxi(1, roundi(float(mob_data.base_coin) * float(mults["coin_multiplier"])))
+	var is_elite: bool = (not mob_data.is_boss) and randf() < MobCatalog.get_elite_chance(base_level)
+
+	mob.setup(balai_kota.global_position, mob_hp, mob_speed, mob_damage, mob_reward, lane_y, mob_data, is_elite)
 	mob.reached_base.connect(_on_mob_reached_base)
 	mob.died.connect(_on_mob_died)
 	mobs_container.add_child(mob)
 
 	if mobs_to_spawn <= 0:
 		mob_timer.stop()
+	else:
+		var base_iv: float = MobCatalog.get_dynamic_spawn_interval(base_level)
+		mob_timer.wait_time = clampf(base_iv * randf_range(0.80, 1.20), 0.45, 2.6)
+		mob_timer.start()
 
 func _on_mob_reached_base(damage: int) -> void:
 	active_mobs = max(0, active_mobs - 1)
 	if game_over:
 		return
-	base_hp = max(0, base_hp - damage)
+	var base_cfg: Dictionary = CityBase.get_level_config(base_level)
+	var defense: int = int(base_cfg.get("defense", 0))
+	var actual_damage: int = maxi(1, damage - defense)
+	base_hp = max(0, base_hp - actual_damage)
 	_flash_base_hit()
 	AudioManager.play_sfx("base_hit", 0.04)
+	FloatingText.spawn(
+		get_tree(),
+		balai_kota.global_position + Vector2(0.0, -32.0),
+		"-%d" % actual_damage,
+		Color(1.0, 0.38, 0.38),
+		16
+	)
 	_update_hud()
 
 	if base_hp <= 0:
@@ -390,7 +465,7 @@ func _spawn_coin(pos: Vector2, reward: int) -> void:
 	coin.value = maxi(1, roundi(float(reward) * value_mult))
 	coin.collected.connect(_on_coin_collected)
 	coins_container.add_child(coin)
-	coin.apply_relic_bonuses(magnet_mult)
+	coin.apply_bonuses(player.pickup_radius, magnet_mult)
 
 func _on_coin_collected(amount: int) -> void:
 	coins += amount
@@ -405,6 +480,7 @@ func _check_wave_completed() -> void:
 		return
 	if mobs_to_spawn <= 0 and active_mobs <= 0:
 		wave_active = false
+		wave_paused = false
 		mob_timer.stop()
 
 		for c in coins_container.get_children():
@@ -412,7 +488,7 @@ func _check_wave_completed() -> void:
 				(c as Coin).force_collect_to_player()
 
 		var completed_wave: int = wave
-		var bonus: int = 20 + completed_wave * 10
+		var bonus: int = 20 + completed_wave * 10 + (base_level - 1) * 8
 		coins += bonus
 		FloatingText.spawn(
 			get_tree(),
@@ -421,7 +497,10 @@ func _check_wave_completed() -> void:
 			Color(1.0, 0.88, 0.28),
 			18
 		)
-		var regen: int = int(_cached_relic_bonuses.get("wave_regen_hp", 0))
+		var base_cfg: Dictionary = CityBase.get_level_config(base_level)
+		var base_regen: int = int(base_cfg.get("wave_regen", 0))
+		var relic_regen: int = int(_cached_relic_bonuses.get("wave_regen_hp", 0))
+		var regen: int = base_regen + relic_regen
 		if regen > 0 and base_hp < max_base_hp:
 			var healed: int = mini(max_base_hp - base_hp, regen)
 			base_hp = mini(max_base_hp, base_hp + regen)
@@ -442,13 +521,12 @@ func _check_wave_completed() -> void:
 		_enter_wave_prep(wave)
 
 func _flash_base_hit() -> void:
-	balai_kota.modulate = Color(1.4, 0.5, 0.5)
-	var tween := create_tween()
-	tween.tween_property(balai_kota, "modulate", Color.WHITE, 0.18)
+	balai_kota.play_hit_flash()
 
 func _trigger_game_over() -> void:
 	game_over = true
 	wave_active = false
+	wave_paused = false
 	mob_timer.stop()
 	wave_rest_timer.stop()
 	_wave_spawn_queue.clear()
@@ -458,7 +536,9 @@ func _trigger_game_over() -> void:
 		_banner_tween = null
 	wave_banner.visible = false
 	player.can_control = false
+	balai_kota.set_combat_enabled(false)
 	shop_panel.visible = false
+	base_upgrade_panel.visible = false
 	wave_toggle_button.visible = false
 	_clear_selected_obstacle()
 	_cancel_build_mode()
@@ -495,6 +575,7 @@ func _on_tombol_toko_pressed() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	if build_mode:
 		_cancel_build_mode()
+	base_upgrade_panel.visible = false
 	shop_panel.visible = not shop_panel.visible
 	player.is_building = shop_panel.visible
 	if shop_panel.visible:
@@ -504,7 +585,7 @@ func _on_tombol_toko_pressed() -> void:
 func _on_close_shop_pressed() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	shop_panel.visible = false
-	if not build_mode:
+	if not build_mode and not base_upgrade_panel.visible:
 		player.is_building = false
 
 func _on_tab_blok_pressed() -> void:
@@ -888,10 +969,12 @@ func _on_relic_purchased(relic: RelicData) -> void:
 ## Menghitung ulang dan menerapkan seluruh bonus Relic ke Balai Kota, Player, Turret, dan Koin.
 func _apply_all_relic_bonuses() -> void:
 	_cached_relic_bonuses = RelicCatalog.compute_bonuses(relic_levels)
+	var base_cfg: Dictionary = CityBase.get_level_config(base_level)
+	var base_lv_max_hp: int = int(base_cfg.get("max_hp", 50))
 	var new_hp_bonus: int = int(_cached_relic_bonuses.get("base_max_hp_bonus", 0))
 	var hp_bonus_delta: int = new_hp_bonus - _applied_max_hp_bonus
 	_applied_max_hp_bonus = new_hp_bonus
-	max_base_hp = BASE_MAX_HP + new_hp_bonus
+	max_base_hp = base_lv_max_hp + new_hp_bonus
 	if hp_bonus_delta > 0:
 		base_hp = mini(max_base_hp, base_hp + hp_bonus_delta)
 	else:
@@ -910,10 +993,14 @@ func _apply_all_relic_bonuses() -> void:
 		if is_instance_valid(child) and child is Obstacle:
 			(child as Obstacle).apply_relic_bonuses(turret_dmg_mult, turret_rate_mult)
 
+	_refresh_coin_bonuses()
+
+func _refresh_coin_bonuses() -> void:
 	var coin_magnet_mult: float = float(_cached_relic_bonuses.get("coin_magnet_mult", 1.0))
+	var p_radius: float = player.pickup_radius if is_instance_valid(player) else 72.0
 	for child in coins_container.get_children():
 		if is_instance_valid(child) and child is Coin:
-			(child as Coin).apply_relic_bonuses(coin_magnet_mult)
+			(child as Coin).apply_bonuses(p_radius, coin_magnet_mult)
 
 ## Memperbarui badge Relic aktif di pojok kiri bawah HUD.
 func _refresh_relic_hud_bar() -> void:
@@ -1055,15 +1142,21 @@ func _on_obstacle_destroyed(grid_cell: Vector2i) -> void:
 # --- Seleksi, Repair, Upgrade & Jual Obstacle ---
 
 func consume_arena_click(world_pos: Vector2) -> bool:
-	if not game_started or game_over or build_mode or shop_panel.visible:
+	if not game_started or game_over or build_mode or shop_panel.visible or base_upgrade_panel.visible:
 		return false
 
-	var cell: Vector2i = build_preview.world_to_cell(world_pos)
-	if _get_valid_obstacle_at(cell) != null and not _has_alive_monster_near(world_pos, 36.0):
-		_select_obstacle_at(cell)
-		return true
+	if not _has_alive_monster_near(world_pos, 36.0):
+		if balai_kota.contains_world_point(world_pos):
+			_open_base_upgrade_panel()
+			AudioManager.play_sfx("ui_click", 0.04)
+			return true
+		var cell: Vector2i = build_preview.world_to_cell(world_pos)
+		if _get_valid_obstacle_at(cell) != null:
+			_select_obstacle_at(cell)
+			return true
 
-	if selected_obstacle_cell != Vector2i(-1, -1) and not occupied_cells.has(cell):
+	var click_cell: Vector2i = build_preview.world_to_cell(world_pos)
+	if selected_obstacle_cell != Vector2i(-1, -1) and not occupied_cells.has(click_cell):
 		_clear_selected_obstacle()
 		return false
 
@@ -1276,9 +1369,180 @@ func _on_sell_obstacle_pressed() -> void:
 	if shop_panel.visible:
 		_refresh_shop_affordability()
 
+func _on_markas_button_pressed() -> void:
+	if not game_started or game_over:
+		return
+	AudioManager.play_sfx("ui_click", 0.04)
+	if base_upgrade_panel.visible:
+		_on_close_base_upgrade_pressed()
+	else:
+		_open_base_upgrade_panel()
+
+func _open_base_upgrade_panel() -> void:
+	if build_mode:
+		_cancel_build_mode()
+	shop_panel.visible = false
+	_clear_selected_obstacle()
+	base_upgrade_panel.visible = true
+	player.is_building = true
+	_refresh_base_upgrade_panel()
+
+func _on_close_base_upgrade_pressed() -> void:
+	AudioManager.play_sfx("ui_click", 0.04)
+	base_upgrade_panel.visible = false
+	if not build_mode and not shop_panel.visible:
+		player.is_building = false
+
+func _on_upgrade_base_pressed() -> void:
+	if not game_started or game_over or base_level >= CityBase.MAX_LEVEL:
+		return
+	var cur_cfg: Dictionary = CityBase.get_level_config(base_level)
+	var cost: int = int(cur_cfg.get("upgrade_cost", 0))
+	if cost <= 0 or coins < cost:
+		status_label.text = "Koin tidak cukup untuk Upgrade Base ($%d)!" % cost
+		_refresh_base_upgrade_panel()
+		return
+
+	coins -= cost
+	base_level += 1
+	balai_kota.set_base_level(base_level, true)
+
+	var new_cfg: Dictionary = CityBase.get_level_config(base_level)
+	var relic_hp_bonus: int = int(_cached_relic_bonuses.get("base_max_hp_bonus", 0))
+	max_base_hp = int(new_cfg.get("max_hp", 50)) + relic_hp_bonus
+	base_hp = max_base_hp
+
+	if auto_sync_player_with_base and player_level < base_level:
+		player_level = base_level
+		player.set_player_level(player_level, true)
+		_refresh_coin_bonuses()
+
+	if wave_active and not wave_paused and mobs_to_spawn > 0:
+		var base_iv: float = MobCatalog.get_dynamic_spawn_interval(base_level)
+		mob_timer.wait_time = clampf(base_iv * randf_range(0.80, 1.20), 0.45, 2.6)
+
+	AudioManager.play_sfx("upgrade", 0.03)
+	status_label.text = "Base ditingkatkan ke Lv.%d (%s)!" % [base_level, str(new_cfg.get("title", ""))]
+	_update_hud()
+
+func _on_upgrade_player_pressed() -> void:
+	if not game_started or game_over or player_level >= Player.MAX_LEVEL:
+		return
+	if player_level >= base_level:
+		status_label.text = "Upgrade Base ke Lv.%d terlebih dahulu!" % (player_level + 1)
+		_refresh_base_upgrade_panel()
+		return
+
+	var cur_cfg: Dictionary = Player.get_level_config(player_level)
+	var cost: int = int(cur_cfg.get("upgrade_cost", 0))
+	if cost <= 0 or coins < cost:
+		status_label.text = "Koin tidak cukup untuk Upgrade Kesatria ($%d)!" % cost
+		_refresh_base_upgrade_panel()
+		return
+
+	coins -= cost
+	player_level += 1
+	player.set_player_level(player_level, true)
+	_refresh_coin_bonuses()
+
+	var new_cfg: Dictionary = Player.get_level_config(player_level)
+	AudioManager.play_sfx("upgrade", 0.05)
+	status_label.text = "Kesatria berevolusi ke Lv.%d (%s)!" % [player_level, str(new_cfg.get("title", ""))]
+	_update_hud()
+
+func _refresh_base_upgrade_panel() -> void:
+	base_upgrade_coin_label.text = "Koin Anda: $%d" % coins
+
+	var cur_b: Dictionary = CityBase.get_level_config(base_level)
+	base_card_level_label.text = "Lv. %d / %d — %s" % [base_level, CityBase.MAX_LEVEL, str(cur_b.get("title", ""))]
+	base_card_preview.texture = CityBase.load_base_texture(base_level)
+	var relic_hp_bonus: int = int(_cached_relic_bonuses.get("base_max_hp_bonus", 0))
+	var cur_max_hp: int = int(cur_b.get("max_hp", 50)) + relic_hp_bonus
+	var cur_def: int = int(cur_b.get("defense", 0))
+	var cur_reg: int = int(cur_b.get("wave_regen", 0))
+	var cur_auto: int = int(cur_b.get("auto_damage", 0))
+	var cur_rate: float = float(cur_b.get("auto_fire_rate", 0.0))
+
+	if base_level >= CityBase.MAX_LEVEL:
+		base_card_stats_label.text = "Max HP: %d (MAKS)\nDefense: %d  |  Regen/Wave: +%d\nMeriam Base: %d DMG (%.1f/dtk)" % [
+			cur_max_hp, cur_def, cur_reg, cur_auto, cur_rate
+		]
+		base_card_upgrade_button.disabled = true
+		base_card_upgrade_button.text = "MAX LEVEL"
+	else:
+		var nxt_b: Dictionary = CityBase.get_level_config(base_level + 1)
+		var nxt_max_hp: int = int(nxt_b.get("max_hp", 50)) + relic_hp_bonus
+		var nxt_def: int = int(nxt_b.get("defense", 0))
+		var nxt_reg: int = int(nxt_b.get("wave_regen", 0))
+		var nxt_auto: int = int(nxt_b.get("auto_damage", 0))
+		var nxt_rate: float = float(nxt_b.get("auto_fire_rate", 0.0))
+		var auto_line: String
+		if nxt_auto <= 0:
+			auto_line = "Pertahanan Otomatis: Terbuka Lv.6"
+		elif cur_auto <= 0:
+			auto_line = "Pertahanan Otomatis: AKTIF (%d DMG, %.1f/dtk)" % [nxt_auto, nxt_rate]
+		else:
+			auto_line = "Meriam Base: %d -> %d DMG (%.1f -> %.1f/dtk)" % [cur_auto, nxt_auto, cur_rate, nxt_rate]
+
+		base_card_stats_label.text = "Max HP: %d -> %d (+Pulih Penuh)\nDefense: %d -> %d  |  Regen: +%d -> +%d\n%s" % [
+			cur_max_hp, nxt_max_hp, cur_def, nxt_def, cur_reg, nxt_reg, auto_line
+		]
+		var cost: int = int(cur_b.get("upgrade_cost", 0))
+		base_card_upgrade_button.text = "Upgrade Base ($%d)" % cost
+		base_card_upgrade_button.disabled = coins < cost
+
+	var cur_p: Dictionary = Player.get_level_config(player_level)
+	player_card_level_label.text = "Lv. %d / %d — %s" % [player_level, Player.MAX_LEVEL, str(cur_p.get("title", ""))]
+	player_card_preview.texture = Player.get_preview_frame(player_level)
+	var cur_spd: int = roundi(float(cur_p.get("speed", 280.0)))
+	var cur_dmg: int = int(cur_p.get("damage", 12))
+	var cur_rad: int = roundi(float(cur_p.get("pickup_radius", 72.0)))
+
+	if player_level >= Player.MAX_LEVEL:
+		player_card_stats_label.text = "Kecepatan: %d (MAKS)\nSerangan: %d DMG\nRadius Koin: %d px" % [
+			cur_spd, cur_dmg, cur_rad
+		]
+		player_card_upgrade_button.disabled = true
+		player_card_upgrade_button.text = "MAX LEVEL"
+	else:
+		var nxt_p: Dictionary = Player.get_level_config(player_level + 1)
+		var nxt_spd: int = roundi(float(nxt_p.get("speed", 280.0)))
+		var nxt_dmg: int = int(nxt_p.get("damage", 12))
+		var nxt_rad: int = roundi(float(nxt_p.get("pickup_radius", 72.0)))
+		player_card_stats_label.text = "Kecepatan: %d -> %d\nSerangan: %d -> %d DMG\nRadius Koin: %d -> %d px" % [
+			cur_spd, nxt_spd, cur_dmg, nxt_dmg, cur_rad, nxt_rad
+		]
+		var p_cost: int = int(cur_p.get("upgrade_cost", 0))
+		if auto_sync_player_with_base:
+			player_card_upgrade_button.disabled = true
+			player_card_upgrade_button.text = "Auto-Sync Base"
+		elif player_level >= base_level:
+			player_card_upgrade_button.disabled = true
+			player_card_upgrade_button.text = "Butuh Base Lv.%d" % (player_level + 1)
+		else:
+			player_card_upgrade_button.text = "Upgrade Kesatria ($%d)" % p_cost
+			player_card_upgrade_button.disabled = coins < p_cost
+
 func _update_hud() -> void:
 	base_hp_bar.max_value = max_base_hp
 	base_hp_bar.value = base_hp
 	hp_label.text = "%d / %d HP" % [base_hp, max_base_hp]
 	coin_label.text = "$%d" % coins
 	wave_label.text = "Gelombang %d" % wave
+	balai_kota.sync_hp(base_hp, max_base_hp)
+
+	if base_level >= CityBase.MAX_LEVEL:
+		markas_button.text = "Markas Lv.%d\nMAX LEVEL" % base_level
+		markas_button.modulate = Color(1.0, 0.9, 0.5)
+	else:
+		var b_cfg: Dictionary = CityBase.get_level_config(base_level)
+		var b_cost: int = int(b_cfg.get("upgrade_cost", 0))
+		markas_button.text = "Upgrade Markas [E]\nLv.%d ($%d)" % [base_level, b_cost]
+		markas_button.modulate = Color(1.0, 0.96, 0.6) if coins >= b_cost else Color.WHITE
+
+	if base_upgrade_panel.visible:
+		_refresh_base_upgrade_panel()
+	if shop_panel.visible:
+		_refresh_shop_affordability()
+	if obstacle_action_panel.visible:
+		_refresh_obstacle_action_panel()

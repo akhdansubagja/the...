@@ -15,12 +15,11 @@ var _force_magnet: bool = false
 var _time_alive: float = 0.0
 var _base_sprite_y: float = 0.0
 var _base_magnet_radius: float = 72.0
-var _base_magnet_captured: bool = false
+var _magnet_mult: float = 1.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 
 func _ready() -> void:
-	_capture_base_magnet_radius()
 	_base_sprite_y = sprite.position.y
 	body_entered.connect(_on_body_entered)
 
@@ -58,16 +57,16 @@ func _physics_process(delta: float) -> void:
 		if global_position.distance_to(player.global_position) <= 24.0:
 			_collect()
 
-func _capture_base_magnet_radius() -> void:
-	if _base_magnet_captured:
-		return
-	_base_magnet_radius = magnet_radius
-	_base_magnet_captured = true
+## Menerapkan radius pungut Player & pengganda magnet Relic secara non-destruktif.
+func apply_bonuses(player_pickup_radius: float, magnet_mult: float) -> void:
+	_base_magnet_radius = maxf(72.0, player_pickup_radius)
+	_magnet_mult = maxf(1.0, magnet_mult)
+	magnet_radius = _base_magnet_radius * _magnet_mult
 
-## Menerapkan pengganda radius magnet dari Relic terhadap radius dasar koin.
+## Alias kompatibilitas untuk Relic bonus.
 func apply_relic_bonuses(magnet_mult: float) -> void:
-	_capture_base_magnet_radius()
-	magnet_radius = _base_magnet_radius * maxf(1.0, magnet_mult)
+	_magnet_mult = maxf(1.0, magnet_mult)
+	magnet_radius = _base_magnet_radius * _magnet_mult
 
 func force_collect_to_player() -> void:
 	if _picked:
